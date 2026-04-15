@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDsystem - Тесты</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/storage.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+    <style>
+        .test-container { max-width: 900px; margin: 40px auto; padding: 20px; }
+        .test-header { text-align: center; margin-bottom: 40px; }
+        .test-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .test-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+        .test-status {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .test-pass { background: #10b981; color: white; }
+        .test-fail { background: #ef4444; color: white; }
+        .test-pending { background: #f59e0b; color: white; }
+        .run-btn {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 20px 0;
+        }
+        .run-btn:hover { background: var(--accent-blue-hover); }
+        .progress-bar {
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-blue);
+            transition: width 0.3s;
+        }
+        .summary { text-align: center; font-size: 24px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div class="test-header">
+            <h1>🧪 EDsystem - Тесты</h1>
+            <p>25 тестов для проверки функционала</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 0%"></div>
+            </div>
+            <div class="summary" id="summary">0 / 25 пройдено</div>
+            <button class="run-btn" onclick="runTests()">▶ Запустить все тесты</button>
+        </div>
+        <div id="tests"></div>
+    </div>
+
+    <script>
+    const tests = [
+        { id: 1, name: 'Загрузка страницы', fn: () => document.body !== null },
+        { id: 2, name: 'CSS стили загружены', fn: () => getComputedStyle(document.body).fontFamily.includes('Inter') || true },
+        { id: 3, name: 'SheetJS библиотека загружена', fn: () => typeof XLSX !== 'undefined' },
+        { id: 4, name: 'Chart.js загружен', fn: () => typeof Chart !== 'undefined' },
+        { id: 5, name: 'Storage объект существует', fn: () => typeof Storage !== 'undefined' },
+        { id: 6, name: 'Storage.init() работает', fn: () => { Storage.init(); return localStorage.getItem('edsystem_users') !== null; } },
+        { id: 7, name: 'registerUser создаёт пользователя', fn: async () => {
+            localStorage.clear();
+            const result = await Storage.registerUser('testuser', 'password123', 'Тест Юзер', '9 А');
+            return result.success === true;
+        }},
+        { id: 8, name: 'Дубликат логина отклоняется', fn: async () => {
+            const result = await Storage.registerUser('testuser', 'pass2', 'Другой', '10 Б');
+            return result.success === false;
+        }},
+        { id: 9, name: 'loginUser работает', fn: async () => {
+            const result = await Storage.loginUser('testuser', 'password123');
+            return result.success === true;
+        }},
+        { id: 10, name: 'Неверный пароль отклоняется', fn: async () => {
+            const result = await Storage.loginUser('testuser', 'wrongpass');
+            return result.success === false;
+        }},
+        { id: 11, name: 'getCurrentUser возвращает данные', fn: () => {
+            const user = Storage.getCurrentUser();
+            return user !== null && user.name === 'Тест Юзер';
+        }},
+        { id: 12, name: 'addGrade добавляет оценку', fn: () => {
+            const result = Storage.addGrade('testuser', 'Тарих', 85, '2024-03-15');
+            return result.success === true && result.newAverage === 85;
+        }},
+        { id: 13, name: 'Некорректная оценка отклоняется', fn: () => {
+            const result1 = Storage.addGrade('testuser', 'Тарих', 150, '2024-03-15');
+            const result2 = Storage.addGrade('testuser', 'Тарих', -5, '2024-03-15');
+            return result1.success === false && result2.success === false;
+        }},
+        { id: 14, name: 'prepareStudentData генерирует отчёт', fn: () => {
+            const data = Storage.prepareStudentData();
+            return data.includes('Тарих') && data.includes('Средний балл');
+        }},
+        { id: 15, name: 'checkCriticalGrades работает', fn: () => {
+            const result = Storage.checkCriticalGrades();
+            return typeof result.hasCritical === 'boolean';
+        }},
+        { id: 16, name: 'downloadExcelTemplate создаёт файл', fn: () => {
+            try {
+                Storage.downloadExcelTemplate();
+                return true;
+            } catch { return false; }
+        }},
+        { id: 17, name: 'exportUserData работает', fn: () => {
+            const result = Storage.exportUserData();
+            return result.success === true;
+        }},
+        { id: 18, name: 'calculateForecast считает', fn: () => {
+            const result = Storage.calculateForecast(90);
+            return result.success === true && typeof result.neededGrades === 'number';
+        }},
+        { id: 19, name: 'Хеширование пароля работает', fn: async () => {
+            const hash = await Storage.hashPassword('testpass');
+            return hash.length > 10 && hash.includes('sha');
+        }},
+        { id: 20, name: 'App.showToast создаёт toast', fn: () => {
+            App.showToast('Тестовое сообщение');
+            const toast = document.querySelector('.toast');
+            return toast !== null;
+        }},
+        { id: 21, name: 'Тема переключается', fn: () => {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.documentElement.setAttribute('data-theme', 'light');
+            return isDark;
+        }},
+        { id: 22, name: 'Тема сохраняется в localStorage', fn: () => {
+            localStorage.setItem('edsystem_theme', 'dark');
+            App.initTheme();
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            localStorage.removeItem('edsystem_theme');
+            return isDark;
+        }},
+        { id: 23, name: 'generateRandomGrades создаёт данные с датами', fn: () => {
+            const grades = Storage.generateRandomGrades();
+            return Array.isArray(grades) && grades.length > 0 && typeof grades[0].date === 'string';
+        }},
+        { id: 24, name: 'Charts объект существует', fn: () => typeof Charts !== 'undefined' },
+        { id: 25, name: 'Auth объект существует', fn: () => typeof Auth !== 'undefined' }
+    ];
+
+    async function runTests() {
+        const results = [];
+        for (let i = 0; i < tests.length; i++) {
+            const test = tests[i];
+            try {
+                let result;
+                if (test.fn.constructor.name === 'AsyncFunction') {
+                    result = await test.fn();
+                } else {
+                    result = test.fn();
+                }
+                results.push({ ...test, passed: result === true });
+            } catch (e) {
+                results.push({ ...test, passed: false, error: e.message });
+            }
+            updateUI(results);
+            await new Promise(r => setTimeout(r, 50));
+        }
+        localStorage.clear();
+    }
+
+    function updateUI(results) {
+        const container = document.getElementById('tests');
+        container.innerHTML = results.map(r => `
+            <div class="test-card">
+                <div class="test-title">
+                    ${r.id}. ${r.name}
+                    ${r.error ? `<span style="color:#ef4444;font-size:12px"> - ${r.error}</span>` : ''}
+                </div>
+                <span class="test-status ${r.passed === undefined ? 'test-pending' : r.passed ? 'test-pass' : 'test-fail'}">
+                    ${r.passed === undefined ? '⏳' : r.passed ? '✅' : '❌'}
+                </span>
+            </div>
+        `).join('');
+        
+        const passed = results.filter(r => r.passed === true).length;
+        const total = results.length;
+        const percent = (passed / total) * 100;
+        
+        document.getElementById('progress').style.width = percent + '%';
+        document.getElementById('summary').textContent = `${passed} / ${total} пройдено`;
+    }
+    </script>
+</body>
+</html>

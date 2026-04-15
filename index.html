@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="kk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDsystem - Мектептік прогрес</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">EDsystem</div>
+            </div>
+
+            <div class="sidebar-profile">
+                <div class="sidebar-avatar">👤</div>
+                <div class="sidebar-name" id="sidebar-name">Аманов Аман</div>
+                <div class="sidebar-class" id="sidebar-class">9 "А" сынып</div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="sidebar-link active" data-page="dashboard">
+                    <span class="sidebar-icon">◉</span>
+                    Dashboard
+                </a>
+                <a href="#" class="sidebar-link" data-page="analytics">
+                    <span class="sidebar-icon">◈</span>
+                    Аналитика
+                </a>
+                <a href="#" class="sidebar-link" data-page="radar">
+                    <span class="sidebar-icon">◈</span>
+                    Диаграмма
+                </a>
+                <a href="#" class="sidebar-link" data-page="progress">
+                    <span class="sidebar-icon">◎</span>
+                    Прогресс
+                </a>
+            </nav>
+
+            <div class="sidebar-subjects">
+                <div class="sidebar-section-title">Пәндер</div>
+                <div id="sidebar-subjects-list"></div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="theme-toggle" title="Тема">◐</button>
+                <button class="logout-btn sidebar-logout">Шығу</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-area">
+            <!-- Auth Screen -->
+            <div id="auth-screen" class="auth-screen">
+                <div class="auth-card">
+                    <h2>Кіру</h2>
+                    <form id="login-form">
+                        <div class="form-group">
+                            <label>Логин</label>
+                            <input type="text" id="login-username" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Пароль</label>
+                            <input type="password" id="login-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Кіру</button>
+                    </form>
+                    <p class="auth-switch">Аккаунтыңыз жоқ па? <button id="show-register">Тіркелу</button></p>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div id="main-content" class="dashboard hidden">
+                
+                <!-- Dashboard Page -->
+                <div id="dashboard-page" class="page">
+                    <!-- Stats Row -->
+                    <div class="stats-row">
+                        <div class="widget widget-huge">
+                            <div class="widget-label">Орташа балл</div>
+                            <div class="widget-huge-value" id="average-grade">0</div>
+                            <div class="widget-subtext">Барлық пәндер бойынша</div>
+                        </div>
+
+                        <div class="widget widget-tall">
+                            <div class="widget-label">Келу</div>
+                            <div class="widget-value" id="attendance">96%</div>
+                            <div class="widget-subtext">Осы айда</div>
+                        </div>
+
+                        <div class="widget widget-tall">
+                            <div class="widget-label">Баға саны</div>
+                            <div class="widget-value" id="total-grades">0</div>
+                            <div class="widget-subtext">Жалпы</div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="widget-row">
+                        <div class="widget">
+                            <div class="widget-header">
+                                <h3>Баға қосу</h3>
+                            </div>
+                            <form id="grade-form">
+                                <div class="form-group">
+                                    <label>Пән</label>
+                                    <select id="grade-subject" required></select>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Баға</label>
+                                        <input type="number" id="grade-value" min="0" max="100" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Күні</label>
+                                        <input type="date" id="grade-date" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Қосу</button>
+                            </form>
+                        </div>
+
+                        <div class="widget">
+                            <div class="widget-header">
+                                <h3>Жаңа пән</h3>
+                            </div>
+                            <form id="subject-form">
+                                <div class="form-group">
+                                    <label>Пәннің аты</label>
+                                    <input type="text" id="subject-name" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Қосу</button>
+                            </form>
+                        </div>
+
+                        <div class="widget widget-wide">
+                            <div class="widget-header">
+                                <h3>Прогноз</h3>
+                            </div>
+                            <div id="forecast-result" class="forecast-mini">
+                                <p>Мақсатты енгізіңіз</p>
+                            </div>
+                            <div class="forecast-input">
+                                <input type="number" id="forecast-target" min="0" max="100" placeholder="Мысалы: 85">
+                                <button class="btn btn-secondary" id="calc-forecast">Есептеу</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Management -->
+                    <div class="widget-row">
+                        <div class="widget">
+                            <div class="widget-header">
+                                <h3>Резервтік көшірме</h3>
+                            </div>
+                            <div class="btn-stack">
+                                <button class="btn btn-secondary" id="export-btn">📥 Жүктеп алу</button>
+                                <label class="btn btn-secondary">
+                                    📤 Жүктеу
+                                    <input type="file" id="import-file" accept=".json" style="display: none;">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="widget">
+                            <div class="widget-header">
+                                <h3>Excel импорты</h3>
+                            </div>
+                            <div class="btn-stack">
+                                <label class="btn btn-primary">
+                                    📥 Excel жүктеу
+                                    <input type="file" id="import-excel" accept=".xlsx,.xls,.csv" style="display: none;">
+                                </label>
+                                <button class="btn btn-secondary" id="download-template-btn">
+                                    📄 Үлгі жүктеу
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="widget widget-wide">
+                            <div class="widget-header">
+                                <h3>🤖 ИИ ұсыныстары</h3>
+                            </div>
+                            <div id="ai-result" class="ai-result">
+                                <p>Деректеріңізді талдап, жеке ұсыныстар алыңыз</p>
+                            </div>
+                            <button class="btn btn-primary" id="ai-analyze-btn">
+                                <span id="ai-btn-text">Талдау</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Page -->
+                <div id="analytics-page" class="page hidden">
+                    <div class="analytics-grid">
+                        <div class="analytics-chart">
+                            <div class="widget widget-full">
+                                <div class="widget-header">
+                                    <h2>Пәндер диаграммасы</h2>
+                                </div>
+                                <div class="chart-container" id="analytics-radar-container">
+                                    <div class="skeleton" id="analytics-radar-skeleton">
+                                        <div class="skeleton-line"></div>
+                                        <div class="skeleton-line"></div>
+                                        <div class="skeleton-line"></div>
+                                    </div>
+                                    <canvas id="analytics-radar-chart" style="display: none;"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="analytics-ai">
+                            <div class="ai-card">
+                                <div class="ai-card-header">
+                                    <div class="ai-icon">🤖</div>
+                                    <div class="ai-title">
+                                        <h3>AI Аналитика</h3>
+                                        <span>Персональные рекомендации</span>
+                                    </div>
+                                </div>
+                                <div class="ai-card-body" id="ai-typing-container">
+                                    <div class="ai-skeleton" id="ai-skeleton">
+                                        <div class="ai-skeleton-line"></div>
+                                        <div class="ai-skeleton-line short"></div>
+                                        <div class="ai-skeleton-line"></div>
+                                        <div class="ai-skeleton-line medium"></div>
+                                        <div class="ai-skeleton-line short"></div>
+                                    </div>
+                                    <div class="ai-text" id="ai-typed-text"></div>
+                                    <div class="ai-cursor" id="ai-cursor"></div>
+                                </div>
+                                <div class="ai-card-footer">
+                                    <button class="ai-refresh-btn" id="ai-refresh-btn">
+                                        <span class="refresh-icon">↻</span>
+                                        Обновить анализ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Radar Page -->
+                <div id="radar-page" class="page hidden">
+                    <div class="widget widget-full">
+                        <div class="widget-header">
+                            <h2>Пәндер бойынша қабілет диаграммасы</h2>
+                        </div>
+                        <div class="chart-container" id="radar-chart-container">
+                            <div class="skeleton" id="radar-skeleton">
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-legend">
+                                    <div class="skeleton-legend-item">
+                                        <div class="skeleton-circle"></div>
+                                        <div class="skeleton-text"></div>
+                                    </div>
+                                    <div class="skeleton-legend-item">
+                                        <div class="skeleton-circle"></div>
+                                        <div class="skeleton-text"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <canvas id="radar-chart" style="display: none;"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Page -->
+                <div id="progress-page" class="page hidden">
+                    <div class="widget widget-full">
+                        <div class="widget-header">
+                            <h2>Оқу прогресі</h2>
+                        </div>
+                        <div class="chart-container" id="progress-chart-container">
+                            <div class="skeleton" id="progress-skeleton">
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-line"></div>
+                                <div class="skeleton-legend">
+                                    <div class="skeleton-legend-item">
+                                        <div class="skeleton-circle"></div>
+                                        <div class="skeleton-text"></div>
+                                    </div>
+                                    <div class="skeleton-legend-item">
+                                        <div class="skeleton-circle"></div>
+                                        <div class="skeleton-text"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <canvas id="progress-chart" style="display: none;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
